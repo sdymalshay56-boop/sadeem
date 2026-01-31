@@ -1,0 +1,277 @@
+import webbrowser
+import os
+
+html_content = """
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>الدرع الرقمي</title>
+<style>
+body { margin:0; font-family:"Segoe UI", Tahoma, sans-serif; background:#ffffff; overflow:hidden; }
+.background-pattern { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.shape { position: absolute; opacity: 0.08; transform: rotate(12deg); }
+.square { border: 2px solid #7aa6d9; }
+.triangle { width:0; height:0; border-left:80px solid transparent; border-right:80px solid transparent; border-bottom:140px solid rgba(122,166,217,0.15); }
+.s1 { width:260px; height:260px; top:10%; left:15%; }
+.s2 { width:180px; height:180px; bottom:18%; left:8%; }
+.s3 { width:320px; height:320px; top:30%; right:20%; }
+.t1 { top:55%; left:45%; }
+.t2 { top:20%; right:10%; }
+
+.top-bar { height: 90px; background: #0f2f5f; color:#fff; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:600; position:relative; z-index:2; }
+.container { display:flex; height: calc(100vh - 90px); position:relative; z-index:2; }
+.sidebar { width:260px; background:#0f2f5f; color:#fff; padding:30px 20px; box-sizing:border-box; }
+.sidebar h3 { margin-top:0; font-size:20px; margin-bottom:20px; }
+.stat { margin-bottom:14px; font-size:15px; }
+
+.main { flex:1; display:flex; justify-content:center; align-items:flex-start; position:relative; padding-top:40px; }
+
+.card { width:600px; background:#E0F0FF; border-radius:18px; padding:40px; box-shadow:0 18px 40px rgba(0,0,0,0.08); margin-bottom:20px; }
+.card h2 { margin-top:0; font-size:26px; color:#0f2f5f; }
+.card p { font-size:18px; color:#333; line-height:1.8; }
+.button { margin-top:20px; background:#0f2f5f; color:#fff; padding:14px 26px; border-radius:10px; display:inline-block; font-size:16px; cursor:pointer; }
+
+.level-box { background:#ADD8E6; padding:20px; margin:15px; border-radius:15px; text-align:center; width:200px; display:inline-block; vertical-align:top; }
+.level-box h3 { margin:10px 0; }
+.level-box .btn-level { margin-top:15px; background:#0f2f5f; color:#fff; padding:10px 18px; border-radius:8px; cursor:pointer; }
+
+#confetti { position: fixed; top:0; left:0; width:100%; height:100%; pointer-events:none; z-index: 999; }
+#level-popup { position: fixed; top:30%; left:50%; transform:translateX(-50%); background:#fff; border-radius:20px; padding:50px; text-align:center; box-shadow:0 0 20px rgba(0,0,0,0.3); display:none; z-index:1000; }
+#level-popup h1 { font-size:32px; color:#0f2f5f; margin-bottom:20px; }
+</style>
+</head>
+
+<body>
+<div class="background-pattern">
+    <div class="shape square s1"></div>
+    <div class="shape square s2"></div>
+    <div class="shape square s3"></div>
+    <div class="triangle t1"></div>
+    <div class="triangle t2"></div>
+</div>
+
+<div class="top-bar">
+    مرحبًا بك في الدرع الرقمي
+</div>
+
+<div class="container">
+    <div class="sidebar">
+        <h3>👤 اللاعب</h3>
+        <div class="stat">الاسم: <span id="player-name">---</span></div>
+        <div class="stat">🛡️ الدرع: <span id="shield">برونزي</span></div>
+        <div class="stat">⭐ المستوى: <span id="level">1</span></div>
+        <div class="stat">🎯 النقاط: <span id="points">0</span></div>
+        <div class="stat">✔️ صحيحة: <span id="correct">0</span> ❌ خاطئة: <span id="wrong">0</span></div>
+        <div class="stat">📚 الجلسات المكتملة: <span id="sessions">0</span></div>
+    </div>
+
+    <div class="main">
+        <div class="card" id="welcome-card">
+            <h2>مرحبًا بك</h2>
+            <p>من فضلك أدخل اسمك للبدء:</p>
+            <input type="text" id="name-input" style="font-size:16px; padding:5px; width:60%;">
+            <div class="button" onclick="startGame()">دخول</div>
+        </div>
+
+        <div id="levels-container" style="display:none; text-align:center; margin-top:20px;">
+            <div class="level-box" id="level-1">
+                <h3>المستوى البرونزي</h3>
+                <p>عدد الجلسات: 3<br>عدد الأسئلة: 10<br>المستوى: سهل</p>
+                <div class="btn-level" onclick="startSession(1)">ابدأ الجلسة</div>
+            </div>
+            <div class="level-box" id="level-2">
+                <h3>المستوى الفضي</h3>
+                <p>عدد الجلسات: 3<br>عدد الأسئلة: 10<br>المستوى: متوسط</p>
+                <div class="btn-level" onclick="startSession(2)">ابدأ الجلسة</div>
+            </div>
+            <div class="level-box" id="level-3">
+                <h3>المستوى الذهبي</h3>
+                <p>عدد الجلسات: 3<br>عدد الأسئلة: 10<br>المستوى: صعب</p>
+                <div class="btn-level" onclick="startSession(3)">ابدأ الجلسة</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="level-popup">
+    <h1 id="popup-text">🎉 تم اجتياز المستوى بنجاح! 🎉</h1>
+</div>
+
+<canvas id="confetti"></canvas>
+<audio id="success-sound" src="https://www.soundjay.com/button/sounds/button-3.mp3"></audio>
+
+<script>
+let playerName = '';
+let points = 0;
+let correct = 0;
+let wrong = 0;
+let sessionsCompleted = 0;
+let currentLevel = 1;
+
+const levels = ["برونزي","فضي","ذهبي"];
+
+// ======================= الأسئلة =======================
+const questions = [
+{q:"سارة فتحت رابط مجهول، هل هذا آمن؟", a:["نعم","لا"], correct:1},
+{q:"هل من الجيد استخدام كلمة مرور واحدة لكل الحسابات؟", a:["نعم","لا"], correct:1},
+{q:"رسالة مشبوهة وصلت، هل يجب تجاهلها؟", a:["نعم","لا"], correct:0},
+{q:"في مكان عام، هل من الآمن استخدام واي فاي بدون VPN؟", a:["نعم","لا"], correct:1},
+{q:"مشاركة كلمة المرور مع الأصدقاء جيدة؟", a:["نعم","لا"], correct:1},
+{q:"سارة استقبلت رابط مجهول، هل تفتحه؟", a:["نعم","لا"], correct:1},
+{q:"هل من الأفضل تحديث النظام والتطبيقات باستمرار؟", a:["نعم","لا"], correct:0},
+{q:"ترك الجهاز مفتوح بدون قفل جيد؟", a:["نعم","لا"], correct:1},
+{q:"وجدت بريد غريب، هل تتحقق منه قبل النقر؟", a:["نعم","لا"], correct:0},
+{q:"تحميل ملفات من مصادر غير موثوقة آمن؟", a:["نعم","لا"], correct:1},
+{q:"سارة وضعت كلمة مرور قوية، هل صحيح؟", a:["نعم","لا"], correct:0},
+{q:"استخدام المصادقة الثنائية جيد؟", a:["نعم","لا"], correct:0},
+{q:"نافذة منبثقة مشبوهة ظهرت، تنقر عليها؟", a:["نعم","لا"], correct:1},
+{q:"إدخال بياناتك في مواقع غير موثوقة جيد؟", a:["نعم","لا"], correct:1},
+{q:"سارة استعملت VPN، هل هذا صحيح؟", a:["نعم","لا"], correct:0},
+{q:"فتح مرفقات بريد مجهول آمن؟", a:["نعم","لا"], correct:1},
+{q:"تسجيل الخروج بعد استخدام جهاز عام أفضل؟", a:["نعم","لا"], correct:0},
+{q:"سارة وضعت كلمة مرور ضعيفة، هل هذا خطأ؟", a:["نعم","لا"], correct:0},
+{q:"تلقيت بريد يحوي روابط مشبوهة، هل تفتحها؟", a:["نعم","لا"], correct:1},
+{q:"استخدام كلمات مرور قوية ومعقدة أفضل؟", a:["نعم","لا"], correct:0},
+{q:"هل مشاركة معلوماتك على وسائل التواصل آمنة؟", a:["نعم","لا"], correct:1},
+{q:"سارة ضغطت على رابط غير موثوق، هل خاطئ؟", a:["نعم","لا"], correct:0},
+{q:"تثبيت برامج مكافحة فيروسات جيد؟", a:["نعم","لا"], correct:0},
+{q:"تلقيت مكالمة مشبوهة، هل ترد عليها؟", a:["نعم","لا"], correct:1},
+{q:"إعادة استخدام كلمات المرور القديمة جيدة؟", a:["نعم","لا"], correct:1},
+{q:"سارة تلقت رسالة من مجهول، هل تفتحها؟", a:["نعم","لا"], correct:1},
+{q:"تحميل برامج من مواقع مجهولة آمن؟", a:["نعم","لا"], correct:1},
+{q:"قفل الجهاز عند عدم استخدامه أفضل؟", a:["نعم","لا"], correct:0},
+{q:"سارة استخدمت واي فاي عام بدون حماية، هل خطأ؟", a:["نعم","لا"], correct:0},
+{q:"استخدام بريد مخصص للمعاملات أفضل؟", a:["نعم","لا"], correct:0}
+];
+// ======================================================
+
+function startGame(){
+    const nameInput = document.getElementById('name-input');
+    if(nameInput.value.trim() === '') return;
+    playerName = nameInput.value.trim();
+    document.getElementById('player-name').innerText = playerName;
+    document.getElementById('welcome-card').style.display = 'none';
+    document.getElementById('levels-container').style.display = 'block';
+}
+
+function startSession(level){
+    let questionIndex = 0;
+    let correctInSession = 0;
+    document.getElementById('levels-container').style.display='none';
+    const card = document.getElementById('welcome-card');
+    card.style.display='block';
+
+    function showQuestion(){
+        if(questionIndex >= 10){
+            // انتهاء الجلسة
+            sessionsCompleted++;
+            document.getElementById('sessions').innerText = sessionsCompleted;
+            points += correctInSession*5;
+            document.getElementById('points').innerText = points;
+
+            // تحديث الدرع
+            if(points>=50) document.getElementById('shield').innerText = "ذهبي";
+            else if(points>=40) document.getElementById('shield').innerText = "فضي";
+            else document.getElementById('shield').innerText = "برونزي";
+
+            showLevelPopup();
+            return;
+        }
+
+        const qObj = questions[(level-1)*10 + questionIndex];
+        card.innerHTML = "<h2>سؤال "+(questionIndex+1)+"</h2><p>"+qObj.q+"</p>";
+        qObj.a.forEach((ans,i)=>{
+            const btn = document.createElement('div');
+            btn.className='button';
+            btn.innerText=ans;
+            btn.onclick = ()=>{
+                if(i===qObj.correct){
+                    correct++;
+                    correctInSession++;
+                    document.getElementById('correct').innerText = correct;
+                    alert("✅ إجابة صحيحة!");
+                } else {
+                    wrong++;
+                    document.getElementById('wrong').innerText = wrong;
+                    alert("⚠️ إجابة خاطئة!");
+                }
+                questionIndex++;
+                showQuestion();
+            };
+            card.appendChild(btn);
+        });
+    }
+    showQuestion();
+}
+
+function showLevelPopup(){
+    const popup = document.getElementById('level-popup');
+    popup.style.display='block';
+    document.getElementById('success-sound').play();
+    launchConfetti();
+    setTimeout(()=>{
+        popup.style.display='none';
+        stopConfetti();
+        if(points>=50){
+            alert("🏅 تم اختتام اللعبة بنجاح!");
+            location.reload();
+        } else {
+            document.getElementById('levels-container').style.display='block';
+        }
+    },3000);
+}
+
+const canvas = document.getElementById('confetti');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+let confettiPieces = [];
+let confettiActive = false;
+
+function launchConfetti(){
+    confettiActive = true;
+    confettiPieces = [];
+    for(let i=0;i<100;i++){
+        confettiPieces.push({
+            x:Math.random()*canvas.width,
+            y:Math.random()*canvas.height,
+            r:Math.random()*6+4,
+            d:Math.random()*10+5,
+            color:`hsl(${Math.random()*360},100%,50%)`,
+            tilt:Math.random()*10-10
+        });
+    }
+    requestAnimationFrame(updateConfetti);
+}
+
+function stopConfetti(){
+    confettiActive = false;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+function updateConfetti(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    if(confettiActive){
+        confettiPieces.forEach((p)=>{
+            ctx.beginPath();
+            ctx.fillStyle=p.color;
+            ctx.fillRect(p.x,p.y,p.r,p.r);
+            p.x += Math.sin(p.d/10);
+            p.y += Math.cos(p.d/10)+1;
+            if(p.y>canvas.height) p.y=0;
+            if(p.x>canvas.width) p.x=0;
+        });
+        requestAnimationFrame(updateConfetti);
+    }
+}
+</script>
+</body>
+</html>
+"""
+
+file_path = "DigitalShieldGameWithQuestions.html"
+with open(file_path, "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+webbrowser.open("file://" + os.path.realpath(file_path))
